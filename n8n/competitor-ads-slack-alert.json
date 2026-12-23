@@ -3,7 +3,7 @@
  "nodes": [
   {
    "parameters": {
-    "content": "## Daily alert: new Google ads from your competitors\nEvery morning, checks Google's public Ads Transparency Center for ads your competitors started showing since yesterday and posts each new ad (advertiser, format, headline, link) to Slack.\n\n### Requirements\n- Apify account (free plan works) and its API token\n- Slack workspace\n\n### Setup\n1. In **Set competitors and region**, replace the example domains and set the region (2-letter country code or `anywhere`).\n2. In **Fetch new ads from Ads Transparency**, create a *Query Auth* credential: name `token`, value = your Apify API token (Apify Console > Settings > API & Integrations).\n3. In both Slack nodes, connect Slack and pick a channel.\n4. Activate the workflow.\n\n### Behavior and limits\n- Cost: $0.001 per ad returned (first 100 ads free). Days with no new ads cost nothing.\n- The call waits up to 5 minutes; keep the list to ~10 competitors per run.\n- If the call fails, a message is posted to Slack so nothing fails silently.",
+    "content": "## Daily alert: new Google ads from your competitors\nEvery morning, checks Google's public Ads Transparency Center for ads your competitors started showing since yesterday and posts each new ad (advertiser, format, headline, link) to Slack.\n\n### Requirements\n- Apify account (free plan works) and its API token\n- Slack workspace\n\n### Setup\n1. In **Set competitors and region**, replace the example domains and set the region (2-letter country code or `anywhere`). `daysBack` = how many days back an ad counts as new (1 = since yesterday).\n2. In **Fetch new ads from Ads Transparency**, create a *Query Auth* credential: name `token`, value = your Apify API token (Apify Console > Settings > API & Integrations).\n3. In both Slack nodes, connect Slack and pick a channel.\n4. Activate the workflow.\n\n### Behavior and limits\n- Cost: $0.001 per ad returned (first 100 ads free). Days with no new ads cost nothing.\n- The call waits up to 5 minutes; keep the list to ~10 competitors per run.\n- If the call fails, a message is posted to Slack so nothing fails silently.",
     "height": 760,
     "width": 520
    },
@@ -49,6 +49,12 @@
        "name": "region",
        "value": "US",
        "type": "string"
+      },
+      {
+       "id": "a3",
+       "name": "daysBack",
+       "value": 1,
+       "type": "number"
       }
      ]
     },
@@ -86,39 +92,11 @@
   },
   {
    "parameters": {
-    "conditions": {
-     "options": {
-      "caseSensitive": true,
-      "typeValidation": "loose",
-      "version": 2
-     },
-     "conditions": [
-      {
-       "id": "c1",
-       "leftValue": "={{ $json.status }}",
-       "rightValue": "ok",
-       "operator": {
-        "type": "string",
-        "operation": "equals"
-       }
-      },
-      {
-       "id": "c2",
-       "leftValue": "={{ $json.firstShown }}",
-       "rightValue": "={{ $now.minus({days: 1}).toFormat('yyyy-MM-dd') }}",
-       "operator": {
-        "type": "string",
-        "operation": "gte"
-       }
-      }
-     ],
-     "combinator": "and"
-    },
-    "options": {}
+    "jsCode": "// Keep only ads Google first showed in the last `daysBack` days (set in the settings node).\nconst settings = $('Set competitors and region').first().json;\nconst daysBack = Number(settings.daysBack ?? 1);\nconst since = $now.minus({ days: daysBack }).toFormat('yyyy-MM-dd');\n\nreturn $input.all().filter(item =>\n  item.json.status === 'ok' && String(item.json.firstShown || '') >= since\n);"
    },
    "name": "Keep ads first shown since yesterday",
-   "type": "n8n-nodes-base.filter",
-   "typeVersion": 2.2,
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
    "position": [
     680,
     -80
