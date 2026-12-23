@@ -1,0 +1,147 @@
+{
+ "name": "Daily alert: new Google ads from competitors (Parsewell + Apify)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Daily alert: new competitor Google ads\nEvery morning this checks Google's Ads Transparency Center for ads your competitors started showing in the last day, and posts each one to Slack with its headline and a link.\n\n### Setup\n1. Create a free Apify account and copy your API token (Settings > Integrations).\n2. In **Get new competitor ads**, add a Query Auth credential: name `token`, value = your token.\n3. Replace `competitor1.com`, `competitor2.com` with your competitors' domains.\n4. Connect Slack and pick the channel in **Post to Slack**.\n\nCost: $0.001 per ad (first 100 free). Days with no new ads cost nothing.",
+    "height": 420,
+    "width": 420
+   },
+   "name": "Sticky Note",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -480,
+    -120
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "days",
+       "triggerAtHour": 8
+      }
+     ]
+    }
+   },
+   "name": "Every morning",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.apify.com/v2/acts/parsewelldata~google-ads-transparency-scraper/run-sync-get-dataset-items",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({queries:[\"competitor1.com\",\"competitor2.com\"], shownAfter:$now.minus({days:1}).toFormat('yyyy-MM-dd'), shownBefore:$now.toFormat('yyyy-MM-dd'), maxAdsPerQuery:100}) }}",
+    "options": {
+     "timeout": 300000
+    }
+   },
+   "name": "Get new competitor ads",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    240,
+    0
+   ],
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "",
+     "name": "Apify token (query param: token)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "typeValidation": "loose"
+     },
+     "conditions": [
+      {
+       "leftValue": "={{ $json.status }}",
+       "rightValue": "ok",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    }
+   },
+   "name": "Only real ads",
+   "type": "n8n-nodes-base.filter",
+   "typeVersion": 2,
+   "position": [
+    480,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "select": "channel",
+    "channelId": {
+     "__rl": true,
+     "value": "#competitor-ads",
+     "mode": "name"
+    },
+    "text": "=New ad from {{ $json.advertiserName }} ({{ $json.format }}): {{ $json.headline || 'no text' }}\n{{ $json.transparencyUrl }}",
+    "otherOptions": {}
+   },
+   "name": "Post to Slack",
+   "type": "n8n-nodes-base.slack",
+   "typeVersion": 2.2,
+   "position": [
+    720,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Every morning": {
+   "main": [
+    [
+     {
+      "node": "Get new competitor ads",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get new competitor ads": {
+   "main": [
+    [
+     {
+      "node": "Only real ads",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Only real ads": {
+   "main": [
+    [
+     {
+      "node": "Post to Slack",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}

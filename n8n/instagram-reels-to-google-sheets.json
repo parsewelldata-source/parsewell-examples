@@ -1,0 +1,178 @@
+{
+ "name": "Transcribe Instagram Reels into Google Sheets (Parsewell + Apify)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Transcribe Instagram Reels into Google Sheets\nReads Reel links from a sheet, transcribes the speech, and writes the transcript, the 3-second hook, views and author to another tab.\n\n### Setup\n1. Create a free Apify account and copy your API token (Settings > Integrations).\n2. In **Transcribe**, add a Query Auth credential: name `token`, value = your token.\n3. Make a Google Sheet with a **Links** tab (column `url`) and a **Transcripts** tab (columns url, status, hook, transcript, views, author). Select it in both Sheets nodes.\n4. Run. Up to ~25 Reels per run fit in the 5-minute sync call.\n\nCost: $0.01 per Reel (first 3 free). Music-only Reels are free.",
+    "height": 420,
+    "width": 420
+   },
+   "name": "Sticky Note",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -480,
+    -120
+   ]
+  },
+  {
+   "parameters": {},
+   "name": "Run manually",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "url"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Links",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "name": "Read Reel links",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "aggregate": "aggregateIndividualFields",
+    "fieldsToAggregate": {
+     "fieldToAggregate": [
+      {
+       "fieldToAggregate": "url"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "Collect links",
+   "type": "n8n-nodes-base.aggregate",
+   "typeVersion": 1,
+   "position": [
+    440,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.apify.com/v2/acts/parsewelldata~instagram-reels-transcript/run-sync-get-dataset-items",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({urls:$json.url, includeSrt:false}) }}",
+    "options": {
+     "timeout": 300000
+    }
+   },
+   "name": "Transcribe",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    660,
+    0
+   ],
+   "credentials": {
+    "httpQueryAuth": {
+     "id": "",
+     "name": "Apify token (query param: token)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "url"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Transcripts",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "url": "={{ $json.url }}",
+      "status": "={{ $json.status }}",
+      "hook": "={{ $json.hook }}",
+      "transcript": "={{ $json.transcript }}",
+      "views": "={{ $json.views }}",
+      "author": "={{ $json.author }}"
+     }
+    },
+    "options": {}
+   },
+   "name": "Save transcripts",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    880,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Run manually": {
+   "main": [
+    [
+     {
+      "node": "Read Reel links",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Reel links": {
+   "main": [
+    [
+     {
+      "node": "Collect links",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Collect links": {
+   "main": [
+    [
+     {
+      "node": "Transcribe",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Transcribe": {
+   "main": [
+    [
+     {
+      "node": "Save transcripts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ }
+}
