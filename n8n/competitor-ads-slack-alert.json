@@ -1,18 +1,18 @@
 {
- "name": "Daily alert: new Google ads from competitors (Parsewell + Apify)",
+ "name": "Daily Slack alert for new competitor Google ads",
  "nodes": [
   {
    "parameters": {
-    "content": "## Daily alert: new competitor Google ads\nEvery morning this checks Google's Ads Transparency Center for ads your competitors started showing in the last day, and posts each one to Slack with its headline and a link.\n\n### Setup\n1. Create a free Apify account and copy your API token (Settings > Integrations).\n2. In **Get new competitor ads**, add a Query Auth credential: name `token`, value = your token.\n3. Replace `competitor1.com`, `competitor2.com` with your competitors' domains.\n4. Connect Slack and pick the channel in **Post to Slack**.\n\nCost: $0.001 per ad (first 100 free). Days with no new ads cost nothing.",
-    "height": 420,
-    "width": 420
+    "content": "## Daily alert: new Google ads from your competitors\nEvery morning, checks Google's public Ads Transparency Center for ads your competitors started showing since yesterday and posts each new ad (advertiser, format, headline, link) to Slack.\n\n### Requirements\n- Apify account (free plan works) and its API token\n- Slack workspace\n\n### Setup\n1. In **Set competitors and region**, replace the example domains and set the region (2-letter country code or `anywhere`).\n2. In **Fetch new ads from Ads Transparency**, create a *Query Auth* credential: name `token`, value = your Apify API token (Apify Console > Settings > API & Integrations).\n3. In both Slack nodes, connect Slack and pick a channel.\n4. Activate the workflow.\n\n### Behavior and limits\n- Cost: $0.001 per ad returned (first 100 ads free). Days with no new ads cost nothing.\n- The call waits up to 5 minutes; keep the list to ~10 competitors per run.\n- If the call fails, a message is posted to Slack so nothing fails silently.",
+    "height": 760,
+    "width": 520
    },
-   "name": "Sticky Note",
+   "name": "Overview",
    "type": "n8n-nodes-base.stickyNote",
    "typeVersion": 1,
    "position": [
-    -480,
-    -120
+    -620,
+    -260
    ]
   },
   {
@@ -26,11 +26,39 @@
      ]
     }
    },
-   "name": "Every morning",
+   "name": "Every morning at 8:00",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
    "position": [
     0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "a1",
+       "name": "competitors",
+       "value": "[\"competitor-one.com\", \"competitor-two.com\"]",
+       "type": "array"
+      },
+      {
+       "id": "a2",
+       "name": "region",
+       "value": "US",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "Set competitors and region",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    220,
     0
    ]
   },
@@ -42,51 +70,58 @@
     "genericAuthType": "httpQueryAuth",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({queries:[\"competitor1.com\",\"competitor2.com\"], shownAfter:$now.minus({days:1}).toFormat('yyyy-MM-dd'), shownBefore:$now.toFormat('yyyy-MM-dd'), maxAdsPerQuery:100}) }}",
+    "jsonBody": "={{ JSON.stringify({ queries: $json.competitors, region: $json.region, shownAfter: $now.minus({days: 1}).toFormat('yyyy-MM-dd'), shownBefore: $now.toFormat('yyyy-MM-dd'), maxAdsPerQuery: 100, includeAdText: true }) }}",
     "options": {
      "timeout": 300000
     }
    },
-   "name": "Get new competitor ads",
+   "name": "Fetch new ads from Ads Transparency",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    240,
+    440,
     0
    ],
-   "credentials": {
-    "httpQueryAuth": {
-     "id": "",
-     "name": "Apify token (query param: token)"
-    }
-   }
+   "onError": "continueErrorOutput"
   },
   {
    "parameters": {
     "conditions": {
      "options": {
       "caseSensitive": true,
-      "typeValidation": "loose"
+      "typeValidation": "loose",
+      "version": 2
      },
      "conditions": [
       {
+       "id": "c1",
        "leftValue": "={{ $json.status }}",
        "rightValue": "ok",
        "operator": {
         "type": "string",
         "operation": "equals"
        }
+      },
+      {
+       "id": "c2",
+       "leftValue": "={{ $json.firstShown }}",
+       "rightValue": "={{ $now.minus({days: 1}).toFormat('yyyy-MM-dd') }}",
+       "operator": {
+        "type": "string",
+        "operation": "gte"
+       }
       }
      ],
      "combinator": "and"
-    }
+    },
+    "options": {}
    },
-   "name": "Only real ads",
+   "name": "Keep ads first shown since yesterday",
    "type": "n8n-nodes-base.filter",
-   "typeVersion": 2,
+   "typeVersion": 2.2,
    "position": [
-    480,
-    0
+    680,
+    -80
    ]
   },
   {
@@ -94,54 +129,94 @@
     "select": "channel",
     "channelId": {
      "__rl": true,
-     "value": "#competitor-ads",
-     "mode": "name"
+     "value": "",
+     "mode": "list"
     },
-    "text": "=New ad from {{ $json.advertiserName }} ({{ $json.format }}): {{ $json.headline || 'no text' }}\n{{ $json.transparencyUrl }}",
+    "text": "=New Google ad from *{{ $json.advertiserName }}* ({{ $json.format }}): {{ $json.headline || 'image or video ad' }}\n{{ $json.transparencyUrl }}",
     "otherOptions": {}
    },
-   "name": "Post to Slack",
+   "name": "Post new ad to Slack",
    "type": "n8n-nodes-base.slack",
-   "typeVersion": 2.2,
+   "typeVersion": 2.3,
    "position": [
-    720,
-    0
+    920,
+    -80
+   ]
+  },
+  {
+   "parameters": {
+    "select": "channel",
+    "channelId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "text": "=Competitor ad check failed: {{ $json.error?.message || 'unknown error' }}. Check the Apify token and competitor list.",
+    "otherOptions": {}
+   },
+   "name": "Report failed check to Slack",
+   "type": "n8n-nodes-base.slack",
+   "typeVersion": 2.3,
+   "position": [
+    680,
+    120
    ]
   }
  ],
  "connections": {
-  "Every morning": {
+  "Every morning at 8:00": {
    "main": [
     [
      {
-      "node": "Get new competitor ads",
+      "node": "Set competitors and region",
       "type": "main",
       "index": 0
      }
     ]
    ]
   },
-  "Get new competitor ads": {
+  "Set competitors and region": {
    "main": [
     [
      {
-      "node": "Only real ads",
+      "node": "Fetch new ads from Ads Transparency",
       "type": "main",
       "index": 0
      }
     ]
    ]
   },
-  "Only real ads": {
+  "Fetch new ads from Ads Transparency": {
    "main": [
     [
      {
-      "node": "Post to Slack",
+      "node": "Keep ads first shown since yesterday",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Report failed check to Slack",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Keep ads first shown since yesterday": {
+   "main": [
+    [
+     {
+      "node": "Post new ad to Slack",
       "type": "main",
       "index": 0
      }
     ]
    ]
   }
+ },
+ "settings": {
+  "executionOrder": "v1"
  }
 }
