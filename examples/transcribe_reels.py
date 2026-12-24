@@ -1,6 +1,6 @@
 """Transcribe short videos to text. Usage: python transcribe_reels.py URL [URL ...]
 
-Works with Instagram, TikTok and Facebook links (the right tool is picked per link)."""
+Works with Instagram and TikTok links (the right tool is picked per link)."""
 import os
 import sys
 
@@ -9,8 +9,6 @@ from apify_client import ApifyClient
 TOOLS = {
     "instagram.com": "parsewelldata/instagram-reels-transcript",
     "tiktok.com": "parsewelldata/tiktok-transcript",
-    "facebook.com": "parsewelldata/facebook-video-transcript",
-    "fb.watch": "parsewelldata/facebook-video-transcript",
 }
 
 client = ApifyClient(os.environ["APIFY_TOKEN"])
