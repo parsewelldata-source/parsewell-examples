@@ -8,7 +8,7 @@ Copy-paste examples for the Parsewell data tools on Apify: video transcripts, Go
 | [TikTok Transcript](https://apify.com/parsewelldata/tiktok-transcript) | Same, for TikTok | $0.008 / video | First 3 videos |
 | [Google Keyword Planner](https://apify.com/parsewelldata/google-keyword-planner) | Search volume, CPC, bids, competition, 4-year history, keyword ideas | ~$0.75 / 1,000 keywords | First lookup + 100 results |
 | [Google Ads Transparency Scraper](https://apify.com/parsewelldata/google-ads-transparency-scraper) | Every Google ad a competitor runs, with headline, description and landing page | $1 / 1,000 ads | First 100 ads |
-| [AI Visibility Tracker](https://apify.com/parsewelldata/ai-search-visibility-tracker) | What ChatGPT, Gemini, Perplexity and Google AI say about your brand and competitors, with cited sources | $0.008 / answer ($0.015 for Perplexity) | No |
+| [AI Visibility Tracker](https://apify.com/parsewelldata/ai-search-visibility-tracker) | What ChatGPT, Gemini, Perplexity and Google AI say about your brand and competitors, with cited sources | $0.008 / answer ($0.015 for Perplexity) | First 10 answers |
 
 ## Setup
 
