@@ -22,7 +22,7 @@ for url in sys.argv[1:]:
 
 for tool, urls in groups.items():
     run = client.actor(tool).call(run_input={"urls": urls, "includeSrt": True})
-    for item in client.dataset(run["defaultDatasetId"]).iterate_items():
+    for item in client.dataset(run.default_dataset_id).iterate_items():
         print(f"\n== {item['url']} [{item['status']}, {item.get('language')}]")
         print("Hook:", item.get("hook"))
         print(item.get("transcript") or item.get("error"))

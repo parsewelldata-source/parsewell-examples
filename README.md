@@ -14,7 +14,7 @@ Copy-paste examples for the Parsewell data tools on Apify: video transcripts, Go
 
 1. Create a free account at [apify.com](https://apify.com) and copy your API token from Settings → Integrations.
 2. `export APIFY_TOKEN=your_token`
-3. Python: `pip install apify-client` · Node: `npm install apify-client`
+3. Python: `pip install "apify-client>=3"` · Node: `npm install apify-client`
 
 ## Examples
 

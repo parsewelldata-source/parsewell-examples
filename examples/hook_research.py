@@ -12,7 +12,7 @@ client = ApifyClient(os.environ["APIFY_TOKEN"])
 run = client.actor("parsewelldata/instagram-reels-transcript").call(
     run_input={"urls": urls, "includeSrt": False})
 
-rows = [i for i in client.dataset(run["defaultDatasetId"]).iterate_items() if i.get("status") == "ok"]
+rows = [i for i in client.dataset(run.default_dataset_id).iterate_items() if i.get("status") == "ok"]
 rows.sort(key=lambda i: i.get("views") or 0, reverse=True)
 with open("hooks.csv", "w", newline="") as f:
     w = csv.writer(f)

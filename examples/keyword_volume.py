@@ -13,7 +13,7 @@ client = ApifyClient(os.environ["APIFY_TOKEN"])
 run = client.actor("parsewelldata/google-keyword-planner").call(run_input={
     "mode": "volume", "keywords": keywords, "location": country, "language": "English"})
 
-rows = sorted(client.dataset(run["defaultDatasetId"]).iterate_items(),
+rows = sorted(client.dataset(run.default_dataset_id).iterate_items(),
               key=lambda r: r.get("searchVolume") or 0, reverse=True)
 with open("keywords.csv", "w", newline="") as f:
     w = csv.writer(f)
