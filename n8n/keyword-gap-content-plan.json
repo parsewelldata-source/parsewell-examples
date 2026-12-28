@@ -5,14 +5,14 @@
    "parameters": {
     "content": "## Find competitor keyword gaps and build a monthly content plan in Google Sheets\nEvery month, this workflow finds the keywords Google connects with your competitors' websites but not with yours, scores them and keeps a content plan up to date in Google Sheets. You don't need an SEO suite or a Google Ads account.\n\n### How it works\n1. Gets the top Google Keyword Planner keywords for your site and each competitor.\n2. Removes brand names and keywords you share, and groups close variants into one topic.\n3. Scores each topic by search volume, advertiser competition and how many competitors have it.\n4. Adds the best new topics to your plan and refreshes the numbers of topics already there. Rows where you write **skip** under `decision` stay untouched.\n5. Logs every run, including sites Google had no data for.\n\n### Setup\n1. Make a Google Sheet with two tabs:\n**Plan**: `keyword`, `variants`, `searchVolume`, `cpc`, `competition`, `trendYearPct`, `foundOn`, `score`, `firstSeen`, `lastChecked`, `decision`\n**Runs**: `date`, `sitesWithData`, `sitesWithoutData`, `gapTopics`, `added`, `refreshed`\n2. Connect Google and pick your sheet in the four Google Sheets nodes.\n3. In **Get keywords for each site**, create a *Query Auth* credential: name `token`, value = your Apify API token (Apify Console > Settings > API & Integrations).\n4. Enter your site and competitors in **Set sites and limits**.\n\n### Cost\n$0.15 per site plus $0.0006 per keyword: about $1 a month for 3 sites with 300 keywords each.",
     "width": 520,
-    "height": 900
+    "height": 760
    },
    "name": "Overview",
    "type": "n8n-nodes-base.stickyNote",
    "typeVersion": 1,
    "position": [
     -600,
-    -360
+    -300
    ]
   },
   {

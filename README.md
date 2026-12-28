@@ -28,6 +28,7 @@ Copy-paste examples for the Parsewell data tools on Apify: video transcripts, Go
 ## n8n templates
 
 - [`n8n/competitor-ads-slack-alert.json`](n8n/competitor-ads-slack-alert.json): post new competitor Google ads to Slack every morning
+- [`n8n/keyword-gap-content-plan.json`](n8n/keyword-gap-content-plan.json): find the keywords your competitors have and you don't, and keep a scored content plan in Google Sheets
 - [`n8n/keyword-volume-google-sheets.json`](n8n/keyword-volume-google-sheets.json): add Google search volume and CPC to a keyword list in Google Sheets
 - [`n8n/instagram-reels-to-google-sheets.json`](n8n/instagram-reels-to-google-sheets.json): transcribe Reels from a sheet of links and collect their hooks
 - [`n8n/ai-visibility-google-sheets.json`](n8n/ai-visibility-google-sheets.json): record every week how often AI assistants name your brand and competitors
