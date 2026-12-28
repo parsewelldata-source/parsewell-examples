@@ -1,6 +1,6 @@
 # Parsewell data API examples
 
-Copy-paste examples for the Parsewell data tools on Apify: video transcripts, Google keyword data, competitor Google ads and AI search visibility. Each example runs as is with Python 3.9+ or Node 18+.
+Copy-paste examples for the Parsewell data tools on Apify: video transcripts, Google keyword data, competitor Google ads and AI search visibility. Each example runs as is with Python 3.11+ or Node 18+.
 
 | Tool | What it returns | Price | Free to try |
 | --- | --- | --- | --- |
@@ -28,9 +28,26 @@ Copy-paste examples for the Parsewell data tools on Apify: video transcripts, Go
 ## n8n templates
 
 - [`n8n/competitor-ads-slack-alert.json`](n8n/competitor-ads-slack-alert.json): post new competitor Google ads to Slack every morning
-- [`n8n/instagram-reels-to-google-sheets.json`](n8n/instagram-reels-to-google-sheets.json): transcribe Reel links from a sheet into another tab
+- [`n8n/keyword-volume-google-sheets.json`](n8n/keyword-volume-google-sheets.json): add Google search volume and CPC to a keyword list in Google Sheets
+- [`n8n/instagram-reels-to-google-sheets.json`](n8n/instagram-reels-to-google-sheets.json): transcribe Reels from a sheet of links and collect their hooks
+- [`n8n/ai-visibility-google-sheets.json`](n8n/ai-visibility-google-sheets.json): record every week how often AI assistants name your brand and competitors
 
 Import with Workflows → Import from file. Credential: Query Auth, name `token`, value = your Apify token.
+
+## Use the tools from Claude, Cursor or any MCP client
+
+Add this remote MCP server. You sign in with your own Apify account, and runs are billed to it (the free trials above apply).
+
+```
+https://mcp.apify.com/?tools=parsewelldata/google-keyword-planner,parsewelldata/google-ads-transparency-scraper,parsewelldata/instagram-reels-transcript,parsewelldata/tiktok-transcript,parsewelldata/ai-search-visibility-tracker
+```
+
+Then ask, for example:
+
+- "What are the search volume and CPC of these 20 keywords in Germany?"
+- "Which Google ads has allbirds.com been running the longest in the US?"
+- "Transcribe these five Reels and compare their opening hooks."
+- "How often do ChatGPT, Gemini and Perplexity name Asana when asked for project management tools?"
 
 ## No code?
 

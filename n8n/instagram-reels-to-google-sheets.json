@@ -1,18 +1,48 @@
 {
- "name": "Transcribe Instagram Reels into Google Sheets (Parsewell + Apify)",
+ "name": "Transcribe Instagram Reels and collect their hooks in Google Sheets",
  "nodes": [
   {
    "parameters": {
-    "content": "## Transcribe Instagram Reels into Google Sheets\nReads Reel links from a sheet, transcribes the speech, and writes the transcript, the 3-second hook, views and author to another tab.\n\n### Setup\n1. Create a free Apify account and copy your API token (Settings > Integrations).\n2. In **Transcribe**, add a Query Auth credential: name `token`, value = your token.\n3. Make a Google Sheet with a **Links** tab (column `url`) and a **Transcripts** tab (columns url, status, hook, transcript, views, author). Select it in both Sheets nodes.\n4. Run. Up to ~25 Reels per run fit in the 5-minute sync call.\n\nCost: $0.01 per Reel (first 3 free). Music-only Reels are free.",
-    "height": 420,
-    "width": 420
+    "content": "## Transcribe Instagram Reels and collect their hooks in Google Sheets\nTurns a list of Instagram Reel links into a sheet you can study: the full transcript, the opening hook (the words spoken in the first 3 seconds), views, likes and author, with the most viewed Reels first.\n\n### How it works\n1. Reads Reel links from the **Links** tab.\n2. Skips links that are already in the **Transcripts** tab.\n3. Transcribes up to 25 new Reels per run and adds them to **Transcripts**.\n\n### Setup\n1. Make a Google Sheet with two tabs:\n   - **Links**, with the column header `url`\n   - **Transcripts**, with the headers `url`, `status`, `author`, `views`, `likes`, `hook`, `transcript`\n2. In the three Google Sheets nodes, connect Google and pick your sheet.\n3. In **Transcribe the Reels**, create a *Query Auth* credential: name `token`, value = your Apify API token (Apify Console > Settings > API & Integrations).\n\n### Test it\nAdd 2 links and click *Execute workflow*.\n\n### Cost and limits\n$0.01 per Reel up to 1 minute, plus $0.003 per extra minute. The first 3 are free, and so are Reels without speech. Only public Reels work. Run it again to continue a longer list.",
+    "width": 480,
+    "height": 760
    },
-   "name": "Sticky Note",
+   "name": "Overview",
    "type": "n8n-nodes-base.stickyNote",
    "typeVersion": 1,
    "position": [
-    -480,
-    -120
+    -560,
+    -260
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Pick new links\nCompares both tabs, so no Reel is paid for twice.",
+    "width": 870,
+    "height": 340,
+    "color": 7
+   },
+   "name": "Section: pick",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -20,
+    -140
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Transcribe and save\nMost viewed Reels come first. Failed links are saved with their error in `status`.",
+    "width": 660,
+    "height": 340,
+    "color": 7
+   },
+   "name": "Section: transcribe",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    870,
+    -140
    ]
   },
   {
@@ -21,7 +51,7 @@
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
    "position": [
-    0,
+    40,
     0
    ]
   },
@@ -30,7 +60,30 @@
     "documentId": {
      "__rl": true,
      "value": "",
-     "mode": "url"
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Transcripts",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "name": "Read finished Reels",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    240,
+    0
+   ],
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
     },
     "sheetName": {
      "__rl": true,
@@ -43,27 +96,20 @@
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.5,
    "position": [
-    220,
+    460,
     0
-   ]
+   ],
+   "executeOnce": true
   },
   {
    "parameters": {
-    "aggregate": "aggregateIndividualFields",
-    "fieldsToAggregate": {
-     "fieldToAggregate": [
-      {
-       "fieldToAggregate": "url"
-      }
-     ]
-    },
-    "options": {}
+    "jsCode": "// The sync API call ends after 5 minutes, so take up to 25 new links per run.\nconst done = new Set($('Read finished Reels').all().map(i => String(i.json.url ?? '').trim()));\nconst urls = [...new Set($input.all().map(i => String(i.json.url ?? '').trim()))].filter(u => u && !done.has(u)).slice(0, 25);\nreturn urls.length ? [{ json: { urls } }] : [];"
    },
-   "name": "Collect links",
-   "type": "n8n-nodes-base.aggregate",
-   "typeVersion": 1,
+   "name": "Keep new links",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
    "position": [
-    440,
+    680,
     0
    ]
   },
@@ -75,62 +121,73 @@
     "genericAuthType": "httpQueryAuth",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({urls:$json.url, includeSrt:false}) }}",
+    "jsonBody": "={{ JSON.stringify({ urls: $json.urls, includeSrt: false }) }}",
     "options": {
      "timeout": 300000
     }
    },
-   "name": "Transcribe",
+   "name": "Transcribe the Reels",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "position": [
-    660,
+    920,
     0
-   ],
-   "credentials": {
-    "httpQueryAuth": {
-     "id": "",
-     "name": "Apify token (query param: token)"
-    }
-   }
+   ]
   },
   {
    "parameters": {
-    "operation": "append",
+    "jsCode": "// Most viewed first. Links that failed keep their error, so you can see why.\nreturn $input.all()\n  .map(i => i.json)\n  .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))\n  .map(r => ({ json: {\n    url: r.url,\n    status: r.status === 'error' ? `error: ${r.error}` : r.status,\n    author: r.author ?? '',\n    views: r.views ?? '',\n    likes: r.likes ?? '',\n    hook: r.hook ?? '',\n    transcript: (r.transcript ?? '').slice(0, 49000), // a sheet cell holds 50,000 characters\n  } }));"
+   },
+   "name": "Prepare rows",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1120,
+    0
+   ]
+  },
+  {
+   "parameters": {
     "documentId": {
      "__rl": true,
      "value": "",
-     "mode": "url"
+     "mode": "list"
     },
     "sheetName": {
      "__rl": true,
      "value": "Transcripts",
      "mode": "name"
     },
+    "options": {},
+    "operation": "append",
     "columns": {
-     "mappingMode": "defineBelow",
-     "value": {
-      "url": "={{ $json.url }}",
-      "status": "={{ $json.status }}",
-      "hook": "={{ $json.hook }}",
-      "transcript": "={{ $json.transcript }}",
-      "views": "={{ $json.views }}",
-      "author": "={{ $json.author }}"
-     }
-    },
-    "options": {}
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": []
+    }
    },
    "name": "Save transcripts",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.5,
    "position": [
-    880,
+    1340,
     0
    ]
   }
  ],
  "connections": {
   "Run manually": {
+   "main": [
+    [
+     {
+      "node": "Read finished Reels",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read finished Reels": {
    "main": [
     [
      {
@@ -145,25 +202,36 @@
    "main": [
     [
      {
-      "node": "Collect links",
+      "node": "Keep new links",
       "type": "main",
       "index": 0
      }
     ]
    ]
   },
-  "Collect links": {
+  "Keep new links": {
    "main": [
     [
      {
-      "node": "Transcribe",
+      "node": "Transcribe the Reels",
       "type": "main",
       "index": 0
      }
     ]
    ]
   },
-  "Transcribe": {
+  "Transcribe the Reels": {
+   "main": [
+    [
+     {
+      "node": "Prepare rows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Prepare rows": {
    "main": [
     [
      {
@@ -174,5 +242,8 @@
     ]
    ]
   }
+ },
+ "settings": {
+  "executionOrder": "v1"
  }
 }

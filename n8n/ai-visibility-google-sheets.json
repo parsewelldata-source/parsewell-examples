@@ -1,0 +1,283 @@
+{
+ "name": "Track weekly brand visibility in ChatGPT, Gemini, Perplexity and Google AI with Google Sheets",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Track weekly brand visibility in ChatGPT, Gemini, Perplexity and Google AI with Google Sheets\nEvery Monday, asks five AI engines the questions your customers ask, and records whether your brand and competitors are named, at which position, and which sites the answers cite.\n\n### How it works\n1. Sends your prompts to ChatGPT, Gemini, Perplexity, Google AI Overviews and Google AI Mode in one request. You don't need API keys for them.\n2. Saves one row per answer in **Answers**.\n3. Saves each name's share of answers in **Summary**, so you can chart it over time.\n\n### Setup\n1. Make a Google Sheet with two tabs:\n   - **Answers**: `date`, `prompt`, `engine`, `status`, `brandMentioned`, `brandRank`, `brandCited`, `brandsNamed`, `topSources`\n   - **Summary**: `date`, `name`, `answers`, `mentionedIn`, `sharePct`, `avgRank`\n2. In both Google Sheets nodes, connect Google and pick your sheet.\n3. In **Ask the AI engines**, create a *Query Auth* credential: name `token`, value = your Apify API token (Apify Console > Settings > API & Integrations).\n4. In **Set brand and prompts**, enter your brand, competitors, country and prompts.\n\n### Test it\nKeep one prompt and click *Execute workflow*. Then activate it.\n\n### Cost and limits\n$0.008 per answer, or $0.015 for Perplexity. The first 10 answers are free. Keep it to about 10 prompts per run, because the request ends after 5 minutes. AI answers vary between runs, so watch the trend.",
+    "width": 480,
+    "height": 860
+   },
+   "name": "Overview",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -560,
+    -260
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Ask the engines\nRuns every Monday at 8:00. Your settings are all in one node.",
+    "width": 660,
+    "height": 400,
+    "color": 7
+   },
+   "name": "Section: ask",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -20,
+    -200
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Save the results\nTop: one row per answer. Bottom: totals for your brand and each competitor.",
+    "width": 440,
+    "height": 480,
+    "color": 7
+   },
+   "name": "Section: save",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    660,
+    -200
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "weeks",
+       "triggerAtDay": [
+        1
+       ],
+       "triggerAtHour": 8
+      }
+     ]
+    }
+   },
+   "name": "Every Monday at 8:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    40,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "s1",
+       "name": "brandName",
+       "value": "Asana",
+       "type": "string"
+      },
+      {
+       "id": "s2",
+       "name": "competitors",
+       "value": "[\"Notion\", \"Trello\"]",
+       "type": "array"
+      },
+      {
+       "id": "s3",
+       "name": "country",
+       "value": "US",
+       "type": "string"
+      },
+      {
+       "id": "s4",
+       "name": "prompts",
+       "value": "[\"best project management software for small teams\"]",
+       "type": "array"
+      },
+      {
+       "id": "s5",
+       "name": "engines",
+       "value": "[\"chatgpt\", \"gemini\", \"perplexity\", \"google_ai_overview\", \"google_ai_mode\"]",
+       "type": "array"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "Set brand and prompts",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    240,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.apify.com/v2/acts/parsewelldata~ai-search-visibility-tracker/run-sync-get-dataset-items",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ prompts: $json.prompts, engines: $json.engines, brandName: $json.brandName, competitors: $json.competitors, country: $json.country, includeAnswerText: false }) }}",
+    "options": {
+     "timeout": 300000
+    }
+   },
+   "name": "Ask the AI engines",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    460,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const yesNo = v => (v === true ? 'yes' : v === false ? 'no' : '');\nreturn $input.all().map(({ json: r }) => ({ json: {\n  date: $now.toFormat('yyyy-MM-dd'),\n  prompt: r.prompt,\n  engine: r.engine,\n  status: r.status,\n  brandMentioned: yesNo(r.brandMentioned),\n  brandRank: r.brandRank ?? '',\n  brandCited: yesNo(r.brandCited),\n  brandsNamed: (r.brandsNamedByAI ?? []).join(', '),\n  topSources: [...new Set((r.sources ?? []).map(s => s.domain))].slice(0, 5).join(', '),\n} }));"
+   },
+   "name": "One row per answer",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    700,
+    -80
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Answers",
+     "mode": "name"
+    },
+    "options": {},
+    "operation": "append",
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": []
+    }
+   },
+   "name": "Save answers",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    920,
+    -80
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Share = answers that name the brand / all answers received.\nconst answers = $input.all().map(i => i.json).filter(r => r.status === 'answered');\nconst names = [...new Set(answers.flatMap(r => (r.tracked ?? []).map(t => t.name)))];\nreturn names.map(name => {\n  const hits = answers.flatMap(r => (r.tracked ?? []).filter(t => t.name === name && t.mentioned));\n  const ranks = hits.map(t => t.rank).filter(n => n != null);\n  return { json: {\n    date: $now.toFormat('yyyy-MM-dd'),\n    name,\n    answers: answers.length,\n    mentionedIn: hits.length,\n    sharePct: Math.round((100 * hits.length) / answers.length),\n    avgRank: ranks.length ? Math.round((10 * ranks.reduce((a, b) => a + b, 0)) / ranks.length) / 10 : '',\n  } };\n});"
+   },
+   "name": "Share per brand",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    700,
+    110
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Summary",
+     "mode": "name"
+    },
+    "options": {},
+    "operation": "append",
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": []
+    }
+   },
+   "name": "Save summary",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    920,
+    110
+   ]
+  }
+ ],
+ "connections": {
+  "Every Monday at 8:00": {
+   "main": [
+    [
+     {
+      "node": "Set brand and prompts",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Set brand and prompts": {
+   "main": [
+    [
+     {
+      "node": "Ask the AI engines",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask the AI engines": {
+   "main": [
+    [
+     {
+      "node": "One row per answer",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Share per brand",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "One row per answer": {
+   "main": [
+    [
+     {
+      "node": "Save answers",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Share per brand": {
+   "main": [
+    [
+     {
+      "node": "Save summary",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

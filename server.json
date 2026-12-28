@@ -1,0 +1,13 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.parsewelldata-source/marketing-data",
+  "title": "Parsewell Marketing Data",
+  "description": "Keyword volume and CPC, competitor Google ads, Reels and TikTok transcripts, AI search visibility.",
+  "version": "1.0.0",
+  "websiteUrl": "https://github.com/parsewelldata-source/parsewell-examples",
+  "repository": {"url": "https://github.com/parsewelldata-source/parsewell-examples", "source": "github"},
+  "remotes": [{
+    "type": "streamable-http",
+    "url": "https://mcp.apify.com/?tools=parsewelldata/google-keyword-planner,parsewelldata/google-ads-transparency-scraper,parsewelldata/instagram-reels-transcript,parsewelldata/tiktok-transcript,parsewelldata/ai-search-visibility-tracker"
+  }]
+}

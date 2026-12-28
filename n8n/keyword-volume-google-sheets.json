@@ -1,0 +1,255 @@
+{
+ "name": "Add Google search volume and CPC to a keyword list in Google Sheets",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Add Google search volume and CPC to a keyword list in Google Sheets\nFills in monthly search volume, CPC, competition and yearly trend next to every keyword in your sheet. The numbers come from Google Keyword Planner, and you don't need a Google Ads account.\n\n### How it works\n1. Reads the keywords from your sheet.\n2. Looks them all up in one request (up to 1,000).\n3. Writes the numbers back to the same rows.\n\n### Setup\n1. Make a Google Sheet with a tab named **Keywords** and these column headers: `keyword`, `searchVolume`, `cpc`, `competition`, `trendYearPct`, `status`. Put your keywords in the first column.\n2. In both Google Sheets nodes, connect Google and pick your sheet.\n3. In **Look up search volumes**, create a *Query Auth* credential: name `token`, value = your Apify API token (Apify Console > Settings > API & Integrations).\n4. In **Set country and language**, change the location if needed.\n\n### Test it\nStart with 3 keywords and click *Execute workflow*.\n\n### Cost and limits\n$0.15 per run plus $0.0006 per keyword that has data. The first run on a new Apify account is free, with up to 100 keywords. CPC is in USD. Google rounds volumes and groups close variants.",
+    "width": 480,
+    "height": 760
+   },
+   "name": "Overview",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -560,
+    -260
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Read the list\nSettings and keywords go in here. Empty rows and duplicates are skipped.",
+    "width": 660,
+    "height": 340,
+    "color": 7
+   },
+   "name": "Section: read",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -20,
+    -140
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## Look up and save\nOne request for the whole list, then each row is updated by its keyword.",
+    "width": 860,
+    "height": 340,
+    "color": 7
+   },
+   "name": "Section: write",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    660,
+    -140
+   ]
+  },
+  {
+   "parameters": {},
+   "name": "Run manually",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    40,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "s1",
+       "name": "location",
+       "value": "United States",
+       "type": "string"
+      },
+      {
+       "id": "s2",
+       "name": "language",
+       "value": "English",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "Set country and language",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    240,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Keywords",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "name": "Read keywords",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    460,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// One lookup covers up to 1,000 keywords, so send them together.\nconst seen = new Set();\nfor (const item of $input.all()) {\n  const keyword = String(item.json.keyword ?? '').trim();\n  if (keyword) seen.add(keyword);\n}\nif (seen.size === 0) throw new Error('No keywords found. Check that the tab has a \"keyword\" column.');\nif (seen.size > 1000) throw new Error(`${seen.size} keywords found. Please keep it to 1,000 per run.`);\nconst settings = $('Set country and language').first().json;\nreturn [{ json: { keywords: [...seen], location: settings.location, language: settings.language } }];"
+   },
+   "name": "Combine into one request",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    700,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.apify.com/v2/acts/parsewelldata~google-keyword-planner/run-sync-get-dataset-items",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ mode: 'volume', keywords: $json.keywords, location: $json.location, language: $json.language }) }}",
+    "options": {
+     "timeout": 300000
+    }
+   },
+   "name": "Look up search volumes",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    900,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Google returns keywords in lower case, so restore your own spelling before updating the rows.\nconst found = new Map();\nfor (const item of $input.all()) {\n  if (item.json.keyword) found.set(item.json.keyword.toLowerCase(), item.json);\n}\nif (found.size === 0) throw new Error($input.first()?.json?.error || 'No results came back. Check the location and language.');\nreturn $('Combine into one request').first().json.keywords.map(keyword => {\n  const r = found.get(keyword.toLowerCase()) ?? {};\n  return { json: {\n    keyword,\n    searchVolume: r.searchVolume ?? '',\n    cpc: r.cpc ?? '',\n    competition: r.competition ?? '',\n    trendYearPct: r.trendYearPct ?? '',\n    status: r.status ?? 'no_data',\n  } };\n});"
+   },
+   "name": "Match results to rows",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Keywords",
+     "mode": "name"
+    },
+    "options": {},
+    "operation": "appendOrUpdate",
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [
+      "keyword"
+     ]
+    }
+   },
+   "name": "Update rows",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    1340,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Run manually": {
+   "main": [
+    [
+     {
+      "node": "Set country and language",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Set country and language": {
+   "main": [
+    [
+     {
+      "node": "Read keywords",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read keywords": {
+   "main": [
+    [
+     {
+      "node": "Combine into one request",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Combine into one request": {
+   "main": [
+    [
+     {
+      "node": "Look up search volumes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Look up search volumes": {
+   "main": [
+    [
+     {
+      "node": "Match results to rows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Match results to rows": {
+   "main": [
+    [
+     {
+      "node": "Update rows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
