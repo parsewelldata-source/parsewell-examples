@@ -1,0 +1,871 @@
+{
+ "name": "Find competitor keyword gaps and build a monthly content plan in Google Sheets",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Find competitor keyword gaps and build a monthly content plan in Google Sheets\nEvery month, this workflow finds the keywords Google connects with your competitors' websites but not with yours, scores them and keeps a content plan up to date in Google Sheets. You don't need an SEO suite or a Google Ads account.\n\n### How it works\n1. Gets the top Google Keyword Planner keywords for your site and each competitor.\n2. Removes brand names and keywords you share, and groups close variants into one topic.\n3. Scores each topic by search volume, advertiser competition and how many competitors have it.\n4. Adds the best new topics to your plan and refreshes the numbers of topics already there. Rows where you write **skip** under `decision` stay untouched.\n5. Logs every run, including sites Google had no data for.\n\n### Setup\n1. Make a Google Sheet with two tabs:\n**Plan**: `keyword`, `variants`, `searchVolume`, `cpc`, `competition`, `trendYearPct`, `foundOn`, `score`, `firstSeen`, `lastChecked`, `decision`\n**Runs**: `date`, `sitesWithData`, `sitesWithoutData`, `gapTopics`, `added`, `refreshed`\n2. Connect Google and pick your sheet in the four Google Sheets nodes.\n3. In **Get keywords for each site**, create a *Query Auth* credential: name `token`, value = your Apify API token (Apify Console > Settings > API & Integrations).\n4. Enter your site and competitors in **Set sites and limits**.\n\n### Cost\n$0.15 per site plus $0.0006 per keyword: about $1 a month for 3 sites with 300 keywords each.",
+    "width": 520,
+    "height": 900
+   },
+   "name": "Overview",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -600,
+    -360
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 1. Collect keywords\nOne request per site. If a site fails, the others continue.",
+    "width": 880,
+    "height": 360,
+    "color": 7
+   },
+   "name": "Section: collect",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -20,
+    -160
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 2. Find the gaps\nRemoves shared and brand keywords, groups variants and scores the rest. Stops with a clear message if no competitor returned data.",
+    "width": 640,
+    "height": 620,
+    "color": 7
+   },
+   "name": "Section: analyse",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    880,
+    -160
+   ]
+  },
+  {
+   "parameters": {
+    "content": "## 3. Update the plan\nNew topics are added, known topics get fresh numbers, and your own decisions are kept.",
+    "width": 940,
+    "height": 820,
+    "color": 7
+   },
+   "name": "Section: plan",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1540,
+    -360
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "months",
+       "triggerAtDayOfMonth": 1,
+       "triggerAtHour": 8
+      }
+     ]
+    }
+   },
+   "name": "Every month on the 1st",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    40,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "s1",
+       "name": "yourSite",
+       "value": "todoist.com",
+       "type": "string"
+      },
+      {
+       "id": "s2",
+       "name": "competitors",
+       "value": "[\"asana.com\", \"any.do\"]",
+       "type": "array"
+      },
+      {
+       "id": "s3",
+       "name": "location",
+       "value": "United States",
+       "type": "string"
+      },
+      {
+       "id": "s4",
+       "name": "language",
+       "value": "English",
+       "type": "string"
+      },
+      {
+       "id": "s5",
+       "name": "keywordsPerSite",
+       "value": 300,
+       "type": "number"
+      },
+      {
+       "id": "s6",
+       "name": "minVolume",
+       "value": 100,
+       "type": "number"
+      },
+      {
+       "id": "s7",
+       "name": "maxNewTopics",
+       "value": 25,
+       "type": "number"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "Set sites and limits",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    240,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const s = $input.first().json;\nconst clean = v => String(v).trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/^www\\./, '').replace(/\\/.*$/, '');\nconst sites = [...new Set([s.yourSite, ...s.competitors].map(clean).filter(Boolean))];\nif (sites.length < 2) throw new Error('Enter your site and at least one competitor in \"Set sites and limits\".');\nreturn sites.map(site => ({ json: { site, location: s.location, language: s.language, maxResults: s.keywordsPerSite } }));"
+   },
+   "name": "One request per site",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.apify.com/v2/acts/parsewelldata~google-keyword-planner/run-sync-get-dataset-items",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpQueryAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ mode: 'site', domains: [$json.site], location: $json.location, language: $json.language, maxResults: $json.maxResults }) }}",
+    "options": {
+     "timeout": 300000
+    }
+   },
+   "name": "Get keywords for each site",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    660,
+    0
+   ],
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const settings = $('Set sites and limits').first().json;\nconst sites = $('One request per site').all().map(i => i.json.site);\nconst [yourSite, ...competitors] = sites;\nconst rows = $input.all().map(i => i.json).filter(r => r.keyword && r.status === 'ok');\n\nconst sitesWithData = sites.filter(site => rows.some(r => r.seed === site));\nconst competitorsWithData = sitesWithData.filter(site => site !== yourSite).length;\nconst yours = new Set(rows.filter(r => r.seed === yourSite).map(r => r.keyword));\nconst brands = competitors.concat(yourSite).map(site => site.split('.')[0]).filter(b => b.length > 2);\n\n// Google gives close variants the same monthly history, so that history identifies a topic.\nconst topics = new Map();\nfor (const r of rows) {\n  if ((r.searchVolume ?? 0) < settings.minVolume) continue;\n  const key = JSON.stringify([r.searchVolume, (r.monthlySearches ?? []).map(m => m.searchVolume ?? m.search_volume), r.monthlySearches?.length ? '' : r.keyword]);\n  if (!topics.has(key)) topics.set(key, { best: null, keywords: new Set(), foundOn: new Set(), yours: false });\n  const t = topics.get(key);\n  if (r.seed === yourSite || yours.has(r.keyword)) { t.yours = true; continue; }\n  if (r.isBrand || brands.some(b => r.keyword.replace(/\\s/g, '').includes(b))) continue;\n  t.keywords.add(r.keyword);\n  t.foundOn.add(r.seed);\n  if (!t.best) t.best = r;\n}\n\nconst gaps = [...topics.values()].filter(t => t.best && !t.yours).map(({ best: r, keywords, foundOn }) => {\n  // 0-100: half search volume, 30 low advertiser competition, 20 share of competitors that have it.\n  const volume = Math.min(Math.log10(r.searchVolume) / 5, 1) * 50;\n  const competition = (1 - (r.competitionIndex ?? 50) / 100) * 30;\n  const shared = (foundOn.size / competitorsWithData) * 20;\n  return {\n    keyword: r.keyword,\n    variants: [...keywords].filter(k => k !== r.keyword).slice(0, 10).join(', '),\n    searchVolume: r.searchVolume,\n    cpc: r.cpc ?? '',\n    competition: r.competition ?? '',\n    trendYearPct: r.trendYearPct ?? '',\n    foundOn: [...foundOn].join(', '),\n    score: Math.round(volume + competition + shared),\n  };\n}).sort((a, b) => b.score - a.score);\n\nreturn [{ json: {\n  gaps, sitesWithData, competitorsWithData,\n  sitesWithoutData: sites.filter(site => !sitesWithData.includes(site)),\n} }];"
+   },
+   "name": "Find gaps and group variants",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    920,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.competitorsWithData }}",
+       "rightValue": 0,
+       "operator": {
+        "type": "number",
+        "operation": "gt"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "name": "Any competitor data?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1140,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "errorMessage": "=Google returned no keywords for any competitor: {{ $json.sitesWithoutData.join(', ') }}. Check the domains, the location and your Apify token."
+   },
+   "name": "Stop with a clear message",
+   "type": "n8n-nodes-base.stopAndError",
+   "typeVersion": 1,
+   "position": [
+    1340,
+    240
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Plan",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "name": "Read current plan",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    1600,
+    -20
+   ],
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const { gaps } = $('Find gaps and group variants').first().json;\nconst { maxNewTopics } = $('Set sites and limits').first().json;\nconst today = $now.toFormat('yyyy-MM-dd');\n\n// Match on the keyword and its variants, so a topic is never added twice.\nconst known = new Map();\nfor (const { json: row } of $input.all()) {\n  if (!row.keyword) continue;\n  for (const k of [row.keyword, ...String(row.variants ?? '').split(',')]) if (String(k).trim()) known.set(String(k).trim().toLowerCase(), row);\n}\n\nconst out = [], done = new Set();\nlet added = 0;\nfor (const gap of gaps) {\n  const row = [gap.keyword, ...gap.variants.split(', ')].map(k => known.get(k)).find(Boolean);\n  if (row) {\n    if (done.has(row.keyword) || String(row.decision ?? '').trim().toLowerCase() === 'skip') continue;\n    done.add(row.keyword);\n    out.push({ json: { action: 'refresh', row: { ...gap, keyword: row.keyword, variants: row.variants ?? '', lastChecked: today } } });\n  } else if (added < maxNewTopics) {\n    added++;\n    out.push({ json: { action: 'add', row: { ...gap, firstSeen: today, lastChecked: today, decision: '' } } });\n  }\n}\nreturn out.length ? out : [{ json: { action: 'none' } }];"
+   },
+   "name": "Compare with the plan",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1800,
+    -20
+   ]
+  },
+  {
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "radd",
+          "leftValue": "={{ $json.action }}",
+          "rightValue": "add",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "New"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "rrefresh",
+          "leftValue": "={{ $json.action }}",
+          "rightValue": "refresh",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "Known"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "name": "New or known topic?",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    2020,
+    -140
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Plan",
+     "mode": "name"
+    },
+    "options": {},
+    "operation": "append",
+    "columns": {
+     "mappingMode": "defineBelow",
+     "matchingColumns": [],
+     "value": {
+      "keyword": "={{ $json.row.keyword }}",
+      "variants": "={{ $json.row.variants }}",
+      "searchVolume": "={{ $json.row.searchVolume }}",
+      "cpc": "={{ $json.row.cpc }}",
+      "competition": "={{ $json.row.competition }}",
+      "trendYearPct": "={{ $json.row.trendYearPct }}",
+      "foundOn": "={{ $json.row.foundOn }}",
+      "score": "={{ $json.row.score }}",
+      "firstSeen": "={{ $json.row.firstSeen }}",
+      "lastChecked": "={{ $json.row.lastChecked }}",
+      "decision": "={{ $json.row.decision }}"
+     },
+     "schema": [
+      {
+       "id": "keyword",
+       "displayName": "keyword",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "variants",
+       "displayName": "variants",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "searchVolume",
+       "displayName": "searchVolume",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "cpc",
+       "displayName": "cpc",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "competition",
+       "displayName": "competition",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "trendYearPct",
+       "displayName": "trendYearPct",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "foundOn",
+       "displayName": "foundOn",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "score",
+       "displayName": "score",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "firstSeen",
+       "displayName": "firstSeen",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "lastChecked",
+       "displayName": "lastChecked",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "decision",
+       "displayName": "decision",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ]
+    }
+   },
+   "name": "Add new topics",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    2280,
+    -240
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Plan",
+     "mode": "name"
+    },
+    "options": {},
+    "operation": "update",
+    "columns": {
+     "mappingMode": "defineBelow",
+     "matchingColumns": [
+      "keyword"
+     ],
+     "value": {
+      "keyword": "={{ $json.row.keyword }}",
+      "searchVolume": "={{ $json.row.searchVolume }}",
+      "cpc": "={{ $json.row.cpc }}",
+      "competition": "={{ $json.row.competition }}",
+      "trendYearPct": "={{ $json.row.trendYearPct }}",
+      "foundOn": "={{ $json.row.foundOn }}",
+      "score": "={{ $json.row.score }}",
+      "lastChecked": "={{ $json.row.lastChecked }}"
+     },
+     "schema": [
+      {
+       "id": "keyword",
+       "displayName": "keyword",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "variants",
+       "displayName": "variants",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "searchVolume",
+       "displayName": "searchVolume",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "cpc",
+       "displayName": "cpc",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "competition",
+       "displayName": "competition",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "trendYearPct",
+       "displayName": "trendYearPct",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "foundOn",
+       "displayName": "foundOn",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "score",
+       "displayName": "score",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "firstSeen",
+       "displayName": "firstSeen",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "lastChecked",
+       "displayName": "lastChecked",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "decision",
+       "displayName": "decision",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ]
+    }
+   },
+   "name": "Refresh known topics",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    2280,
+    -50
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const found = $('Find gaps and group variants').first().json;\nconst count = action => $input.all().filter(i => i.json.action === action).length;\nreturn [{ json: {\n  date: $now.toFormat('yyyy-MM-dd'),\n  sitesWithData: found.sitesWithData.join(', '),\n  sitesWithoutData: found.sitesWithoutData.join(', '),\n  gapTopics: found.gaps.length,\n  added: count('add'),\n  refreshed: count('refresh'),\n} }];"
+   },
+   "name": "Summarise the run",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2020,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "",
+     "mode": "list"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Runs",
+     "mode": "name"
+    },
+    "options": {},
+    "operation": "append",
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "date",
+       "displayName": "date",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "sitesWithData",
+       "displayName": "sitesWithData",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "sitesWithoutData",
+       "displayName": "sitesWithoutData",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "gapTopics",
+       "displayName": "gapTopics",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "added",
+       "displayName": "added",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "refreshed",
+       "displayName": "refreshed",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ]
+    }
+   },
+   "name": "Log the run",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    2280,
+    200
+   ]
+  }
+ ],
+ "connections": {
+  "Every month on the 1st": {
+   "main": [
+    [
+     {
+      "node": "Set sites and limits",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Set sites and limits": {
+   "main": [
+    [
+     {
+      "node": "One request per site",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "One request per site": {
+   "main": [
+    [
+     {
+      "node": "Get keywords for each site",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Get keywords for each site": {
+   "main": [
+    [
+     {
+      "node": "Find gaps and group variants",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Find gaps and group variants": {
+   "main": [
+    [
+     {
+      "node": "Any competitor data?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Any competitor data?": {
+   "main": [
+    [
+     {
+      "node": "Read current plan",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Stop with a clear message",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read current plan": {
+   "main": [
+    [
+     {
+      "node": "Compare with the plan",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Compare with the plan": {
+   "main": [
+    [
+     {
+      "node": "New or known topic?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Summarise the run",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "New or known topic?": {
+   "main": [
+    [
+     {
+      "node": "Add new topics",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Refresh known topics",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Summarise the run": {
+   "main": [
+    [
+     {
+      "node": "Log the run",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
