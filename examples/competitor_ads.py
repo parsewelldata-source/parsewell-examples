@@ -10,7 +10,7 @@ domain = sys.argv[1]
 region = sys.argv[2] if len(sys.argv) > 2 else "anywhere"
 client = ApifyClient(os.environ["APIFY_TOKEN"])
 run = client.actor("parsewelldata/google-ads-transparency-scraper").call(run_input={
-    "queries": [domain], "region": region, "maxAdsPerQuery": 200, "includeAdText": True})
+    "queries": [domain], "region": region, "maxAdsPerQuery": 200, "includeAdText": True, "source": "github"})
 
 ads = [a for a in client.dataset(run.default_dataset_id).iterate_items() if a.get("status") == "ok"]
 ads.sort(key=lambda a: a.get("daysShown") or 0, reverse=True)

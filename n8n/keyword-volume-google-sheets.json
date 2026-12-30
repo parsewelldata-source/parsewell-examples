@@ -125,7 +125,7 @@
     "genericAuthType": "httpQueryAuth",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ mode: 'volume', keywords: $json.keywords, location: $json.location, language: $json.language }) }}",
+    "jsonBody": "={{ JSON.stringify({ mode: 'volume', keywords: $json.keywords, location: $json.location, language: $json.language, source: 'n8n-keyword-volume' }) }}",
     "options": {
      "timeout": 300000
     }

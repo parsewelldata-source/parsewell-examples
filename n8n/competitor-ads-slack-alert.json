@@ -76,7 +76,7 @@
     "genericAuthType": "httpQueryAuth",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ queries: $json.competitors, region: $json.region, shownAfter: $now.minus({days: 1}).toFormat('yyyy-MM-dd'), shownBefore: $now.toFormat('yyyy-MM-dd'), maxAdsPerQuery: 100, includeAdText: true }) }}",
+    "jsonBody": "={{ JSON.stringify({ queries: $json.competitors, region: $json.region, shownAfter: $now.minus({days: 1}).toFormat('yyyy-MM-dd'), shownBefore: $now.toFormat('yyyy-MM-dd'), maxAdsPerQuery: 100, source: 'n8n-competitor-ads', includeAdText: true }) }}",
     "options": {
      "timeout": 300000
     }

@@ -121,7 +121,7 @@
     "genericAuthType": "httpQueryAuth",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ urls: $json.urls, includeSrt: false }) }}",
+    "jsonBody": "={{ JSON.stringify({ urls: $json.urls, includeSrt: false, source: 'n8n-reels' }) }}",
     "options": {
      "timeout": 300000
     }

@@ -121,7 +121,7 @@
     "genericAuthType": "httpQueryAuth",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ prompts: $json.prompts, engines: $json.engines, brandName: $json.brandName, competitors: $json.competitors, country: $json.country, includeAnswerText: false }) }}",
+    "jsonBody": "={{ JSON.stringify({ prompts: $json.prompts, engines: $json.engines, brandName: $json.brandName, competitors: $json.competitors, country: $json.country, includeAnswerText: false, source: 'n8n-ai-visibility' }) }}",
     "options": {
      "timeout": 300000
     }

@@ -10,6 +10,7 @@ const run = await client.actor('parsewelldata/google-ads-transparency-scraper').
     shownAfter: yesterday,
     shownBefore: new Date().toISOString().slice(0, 10),
     maxAdsPerQuery: 100,
+    source: 'github',
 });
 const { items } = await client.dataset(run.defaultDatasetId).listItems();
 const fresh = items.filter((a) => a.status === 'ok' && a.firstShown?.slice(0, 10) >= yesterday);

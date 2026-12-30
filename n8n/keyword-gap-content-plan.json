@@ -158,7 +158,7 @@
     "genericAuthType": "httpQueryAuth",
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ mode: 'site', domains: [$json.site], location: $json.location, language: $json.language, maxResults: $json.maxResults }) }}",
+    "jsonBody": "={{ JSON.stringify({ mode: 'site', domains: [$json.site], location: $json.location, language: $json.language, maxResults: $json.maxResults, source: 'n8n-keyword-gap' }) }}",
     "options": {
      "timeout": 300000
     }

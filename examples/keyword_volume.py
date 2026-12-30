@@ -11,7 +11,7 @@ keywords = [l.strip() for l in open(sys.argv[1]) if l.strip()]
 country = sys.argv[2] if len(sys.argv) > 2 else "United States"
 client = ApifyClient(os.environ["APIFY_TOKEN"])
 run = client.actor("parsewelldata/google-keyword-planner").call(run_input={
-    "mode": "volume", "keywords": keywords, "location": country, "language": "English"})
+    "mode": "volume", "keywords": keywords, "location": country, "language": "English", "source": "github"})
 
 rows = sorted(client.dataset(run.default_dataset_id).iterate_items(),
               key=lambda r: r.get("searchVolume") or 0, reverse=True)

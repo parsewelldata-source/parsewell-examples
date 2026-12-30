@@ -35,6 +35,8 @@ Copy-paste examples for the Parsewell data tools on Apify: video transcripts, Go
 
 Import with Workflows → Import from file. Credential: Query Auth, name `token`, value = your Apify token.
 
+The examples and templates send a `source` label, such as `github`, so we can count which ones are used. It adds to an anonymous daily total: no account or input is recorded with it. You can delete it without changing the results.
+
 ## Use the tools from Claude, Cursor or any MCP client
 
 Add this remote MCP server. You sign in with your own Apify account, and runs are billed to it (the free trials above apply).
